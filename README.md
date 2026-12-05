@@ -10,9 +10,9 @@ CSE 3220 Software Engineering Lab project · Team: [Member 1], [Member 2], [Memb
 
 | | |
 | --- | --- |
-| Live (Render) | `https://[your-service].onrender.com` |
-| Live (second platform, VM) | `https://[your-domain-or-ip]` |
-| Stack | Java 21, Spring Boot 3.4, Spring Security (JWT, BCrypt), Spring Data JPA, PostgreSQL 16, Flyway, React 18 + Vite, Docker, GitHub Actions, Render, Prometheus, Grafana |
+| Live (Render) | https://sujog.onrender.com |
+| Live (second platform, Railway) | https://sujog-production.up.railway.app |
+| Stack | Java 21, Spring Boot 3.4, Spring Security (JWT, BCrypt), Spring Data JPA, PostgreSQL 16, Flyway, React 18 + Vite, Docker, GitHub Actions, Render, Railway, Prometheus, Grafana |
 
 ---
 
@@ -28,8 +28,9 @@ CSE 3220 Software Engineering Lab project · Team: [Member 1], [Member 2], [Memb
 8. [Git workflow](#git-workflow)
 9. [CI/CD pipeline](#cicd-pipeline)
 10. [Deployment: Render](#deployment-render)
-11. [Deployment: second platform (Docker VM)](#deployment-second-platform-docker-vm)
-12. [Monitoring: Actuator, Prometheus, Grafana](#monitoring)
+11. [Deployment: second platform (Railway)](#deployment-second-platform-railway)
+12. [Deployment: optional Docker VM](#deployment-optional-docker-vm)
+13. [Monitoring: Actuator, Prometheus, Grafana](#monitoring)
 
 ---
 
@@ -368,9 +369,41 @@ Free-tier services sleep when idle, so the first request after a while can take 
 
 ---
 
-## Deployment: second platform (Docker VM)
+## Deployment: second platform (Railway)
 
-Any Linux VM with Docker works (for example Azure for Students, or DigitalOcean through the GitHub
+The same root `Dockerfile` is deployed to Railway, so the app runs on two independent platforms
+with separate databases.
+
+1. Railway → **New Project → GitHub Repository** → this repository. Railway detects the root
+   `Dockerfile` and builds it.
+2. **+ Add → Database → PostgreSQL** (named `sujog-db`).
+3. On the `sujog` service, **Variables**:
+   ```
+   DB_URL=jdbc:postgresql://${{sujog-db.PGHOST}}:${{sujog-db.PGPORT}}/${{sujog-db.PGDATABASE}}
+   DB_USER=${{sujog-db.PGUSER}}
+   DB_PASSWORD=${{sujog-db.PGPASSWORD}}
+   SUJOG_JWT_SECRET=<40+ random characters>
+   SUJOG_SEED=true
+   SUJOG_SEED_PASSWORD=<demo password>
+   JAVA_OPTS=-XX:MaxRAMPercentage=70 -XX:+UseSerialGC
+   ```
+   The `PG*` reference variables are used directly; when `DB_URL` is set, the app ignores
+   `DATABASE_URL`.
+4. **Settings → Networking → Generate Domain**, target port `8080`.
+5. Railway redeploys automatically on every push to `main`.
+
+Two problems found while setting this up, kept here for reference:
+
+- Railway rejects `RUN --mount=type=cache` without a Railway-specific id, so the build failed at
+  Dockerfile validation. The cache mount was removed (#7); the image still builds everywhere.
+- A `DATABASE_URL` reference that resolved to an empty string made the app fall back to
+  `localhost:5432` and fail its health check. Using the `PG*` variables fixed it.
+
+---
+
+## Deployment: optional Docker VM
+
+Not used for the live demo, but the pipeline supports it. Any Linux VM with Docker works (for example Azure for Students, or DigitalOcean through the GitHub
 Student Developer Pack). The same images CI builds are pulled from GHCR and run with
 `deploy/docker-compose.prod.yml`, with Caddy in front for HTTPS.
 
