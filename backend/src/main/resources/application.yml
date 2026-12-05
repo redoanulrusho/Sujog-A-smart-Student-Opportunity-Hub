@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: sujog
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:sujog}}
+    username: ${DB_USER:sujog}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 10MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: sujog
+
+sujog:
+  zone: ${SUJOG_ZONE:Asia/Dhaka}
+  jwt:
+    secret: ${SUJOG_JWT_SECRET:}
+    expiry-hours: 12
+  cors:
+    allowed-origins: ${SUJOG_CORS_ORIGINS:http://localhost:5173}
+  seed:
+    enabled: ${SUJOG_SEED:true}
+    admin-password: ${SUJOG_SEED_PASSWORD:}
+  ocr:
+    tesseract-path: ${TESSERACT_PATH:tesseract}
+    languages: ${OCR_LANGUAGES:ben+eng}
+    timeout-seconds: 60
+  github:
+    base-url: ${GITHUB_API_URL:https://api.github.com}
+    token: ${GITHUB_TOKEN:}
+  match:
+    notify-threshold: 70
+  reminders:
+    days: 7,3,1
