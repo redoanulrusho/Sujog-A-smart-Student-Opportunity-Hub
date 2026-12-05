@@ -1,0 +1,40 @@
+databases:
+  - name: sujog-db
+    databaseName: sujog
+    user: sujog
+    plan: free
+
+services:
+  - type: web
+    name: sujog
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sujog-db
+          property: connectionString
+      - key: DB_USER
+        fromDatabase:
+          name: sujog-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: sujog-db
+          property: password
+      - key: SUJOG_JWT_SECRET
+        generateValue: true
+      - key: SUJOG_SEED
+        value: "true"
+      - key: SUJOG_SEED_PASSWORD
+        sync: false
+      - key: SUJOG_CORS_ORIGINS
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: JAVA_OPTS
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
