@@ -12,7 +12,7 @@ WORKDIR /src
 COPY backend/pom.xml .
 COPY backend/src ./src
 COPY --from=web /web/dist ./src/main/resources/static
-RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package
+RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre-jammy
 RUN apt-get update \
